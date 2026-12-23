@@ -2,9 +2,9 @@
 
 const { MongoClient } = require("mongodb");
 
-const NAMES_A_DATABASE = /^mongodb(\+srv)?:\/\/[^/?]+\/[^?]/;
+const NAMES_A_DATABASE = /^mongodb(\+srv)?:\/\/[^/?]+\/[^?#\s]/;
 
-/* Connects to MongoDB. An address without the name of a database means "admin", as it did with version 2 of the driver;
+/* Connects to MongoDB. An address without the name of a database means "admin", as with version 2 of the driver;
  * newer versions would open "test" without any message. */
 const connectToDatabase = async (uri) => {
     const client = await MongoClient.connect(uri);
