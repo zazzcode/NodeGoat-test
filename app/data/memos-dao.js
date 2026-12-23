@@ -1,3 +1,4 @@
+const { insert } = require("./insert");
 const { toCallback } = require("./to-callback");
 
 /* The MemosDAO must be constructed with a connected database object */
@@ -22,7 +23,7 @@ function MemosDAO(db) {
             timestamp: new Date()
         };
 
-        toCallback(memosCol.insertOne(memos), (err, result) => !err ? callback(null, result) : callback(err, null));
+        insert(memosCol, memos, (err, result) => !err ? callback(null, result) : callback(err, null));
     };
 
     this.getAllMemos = (callback) => {

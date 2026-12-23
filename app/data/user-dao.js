@@ -1,3 +1,4 @@
+const { insert } = require("./insert");
 const { toCallback } = require("./to-callback");
 
 /* The UserDAO must be constructed with a connected database object */
@@ -37,7 +38,7 @@ function UserDAO(db) {
             console.log(typeof(id));
 
             user._id = id;
-            toCallback(usersCol.insertOne(user), err => !err ? callback(null, user) : callback(err, null));
+            insert(usersCol, user, err => !err ? callback(null, user) : callback(err, null));
         });
     };
 
