@@ -1,290 +1,142 @@
-var config = require("../../config/config");
-var assert = require("assert");
-var should = require("should");
-var async = require("async");
-var By = require("selenium-webdriver").By;
-var chromeDriver = require("chromedriver");
+"use strict";
 
-// Documentation for the selenium JS webdriver: https://code.google.com/p/selenium/wiki/WebDriverJs
-var seleniumWebdriver = require("selenium-webdriver");
-var webDriver;
-var chrome = require("selenium-webdriver/chrome");
-var test = require("selenium-webdriver/testing");
-var proxy = require("selenium-webdriver/proxy");
-var path = chromeDriver.path;
-var service = new chrome.ServiceBuilder(path).build();
+// Security regression test of the profile page. It needs
+// - the application, running with a fresh database on the host and port of the config,
+// - ZAP, running on "zapHostName" and "zapPort" of the config, with "zapApiKey" as its API key,
+// - Chrome. Selenium finds or downloads the matching driver by itself.
+// Run it with: npm run test:security
+const assert = require("assert");
+const fs = require("fs");
+const path = require("path");
+const { describe, it, before, after } = require("node:test");
+const { setTimeout: sleep } = require("timers/promises");
+const { Browser, Builder, By, until } = require("selenium-webdriver");
+const proxy = require("selenium-webdriver/proxy");
+const config = require("../../config/config");
 
-// SUT is an acronym for System Under Test.
-var sutProtocol = "http://";
-var zapTargetApp = sutProtocol + config.hostName + ":" + config.port + "/";
-var zapOptions = {
-    proxy: (sutProtocol + config.zapHostName + ":" + config.zapPort + "/"),
-    targetApp: zapTargetApp
-};
-var ZapClient = require("zaproxy");
-var zaproxy = new ZapClient(zapOptions);
-var zapTargetAppRoute = "profile";
-var zapTargetAppAndRoute = zapTargetApp + zapTargetAppRoute;
-var zapApiKey = config.zapApiKey;
-var fs = require("fs");
+const ZAP = `${config.zapHostName}:${config.zapPort}`;
+const APP = `http://${config.hostName}:${config.port}/`;
+const PROFILE = `${APP}profile`;
+const USER = { userName: "user1", password: "User1_123" };
+const ALERT_THRESHOLD = 3;
 
-var state = {
-    description: "",
-    error: null
+// Calls the API of ZAP, for example zap("spider/action/scan", { url }).
+// A good way to find the right calls is to set up the same thing in ZAP by hand and to look at the views of the API.
+const zap = async (call, parameters = {}, format = "JSON") => {
+    const response = await fetch(`http://${ZAP}/${format}/${call}/?${new URLSearchParams(parameters)}`, {
+        headers: { "X-ZAP-API-Key": config.zapApiKey }
+    });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`ZAP answered ${call} with ${response.status}: ${text}`);
+    return format === "JSON" ? JSON.parse(text) : text;
 };
 
-var sutUserName = "user1";
-var sutUserPassword = "User1_123";
+const finished = async (scanner, scanId, report = () => {}) => {
+    for (;;) {
+        const { status } = await zap(`${scanner}/view/status`, { scanId });
+        await report(status);
+        if (status === "100") return;
+        await sleep(config.zapApiFeedbackSpeed);
+    }
+};
 
-chrome.setDefaultService(service);
+const numberOfAlerts = async () => Number((await zap("core/view/numberOfAlerts", { baseurl: PROFILE })).numberOfAlerts);
 
-// Easiest way to understand how this works and go through the steps is to
-// setup authentication for a user using Zap manually first
-// using the following link: https://github.com/zaproxy/zaproxy/wiki/FAQformauth
-// Then browse the Zap API viewing the existing manual setup through the views. Use that to formulate your code.
-// Another link I found useful: // http://stackoverflow.com/questions/27596775/zap-authentication-using-api-calls
+describe("profile regression test suite", () => {
+    let browser;
 
-test.before(function() {
-    "use strict";
-    this.timeout(20000);
-    webDriver = new seleniumWebdriver.Builder()
-        .withCapabilities(seleniumWebdriver.Capabilities.chrome())
-        // http://code.tutsplus.com/tutorials/an-introduction-to-webdriver-using-the-javascript-bindings--cms-21855
-        // Proxy all requests through Zap before using Zap to find vulnerabilities,
-        // otherwise Zap will say: "URL not found in the scan tree".
-        .setProxy(proxy.manual({
-            http: config.zapHostName + ":" + config.zapPort
-        }))
-        .build();
-    webDriver.getWindowHandle();
-    webDriver.get(zapTargetApp);
-    webDriver.sleep(1000);
-    webDriver.findElement(By.name("userName")).sendKeys(sutUserName);
-    webDriver.findElement(By.name("password")).sendKeys(sutUserPassword);
-    webDriver.sleep(1000);
-    webDriver.findElement({
-        tagName: "button",
-        type: "submit"
-    }).click();
-    webDriver.sleep(1000);
-    webDriver.get(zapTargetAppAndRoute);
-    webDriver.sleep(1000);
-    webDriver.findElement(By.name("firstName")).sendKeys("seleniumJohn");
-    webDriver.findElement(By.name("lastName")).sendKeys("seleniumDoe");
-    webDriver.findElement(By.name("ssn")).sendKeys("seleniumSSN");
-    webDriver.findElement(By.name("dob")).sendKeys("12/23/5678");
-    webDriver.findElement(By.name("bankAcc")).sendKeys("seleniumBankAcc");
-    webDriver.findElement(By.name("bankRouting")).sendKeys("0198212#");
-    webDriver.findElement(By.name("address")).sendKeys("seleniumAddress");
-    webDriver.findElement(By.name("submit")).click();
-    webDriver.sleep(1000);
-});
-test.after(function() {
-    "use strict";
-    var overWrite = true;
-    this.timeout(10000);
-    webDriver.quit();
-    zaproxy.core.newSession("new NodeGoat session", overWrite, zapApiKey, function() {});
-    //zaproxy.core.shutdown(zapApiKey, function () {});
-});
-
-
-test.describe(zapTargetAppRoute + " regression test suite", function() {
-    "use strict";
-    this.timeout(0);
-
-    // Links that were useful for getting up and running:
-    // http://simpleprogrammer.com/2014/02/03/selenium-with-node-js/
-    // http://www.vapidspace.com/coding/2014/02/08/automating-selenium-tests-with-grunt-and-mocha/
-    // http://bites.goodeggs.com/posts/selenium-webdriver-nodejs-tutorial/
-    test.it("Should not exceed the decided threshold of vulnerabilities known to Zap", function(done) {
-        var contextId = 1;
-        var userId;
-        var maxChildren = 1;
-        var alertThreshold = 3;
-        var numberOfAlerts;
-        var scanId;
-        var zapInProgressIntervalId;
-        // Todo: Let's do something with resultsFromAllAsyncSeriesFunctions.
-        var onCompletion = function(error, resultsFromAllAsyncSeriesFunctions) {
-            if (!error)
-                console.log(
-                    resultsFromAllAsyncSeriesFunctions[resultsFromAllAsyncSeriesFunctions.length - 1].description
-                );
-            else throw error;
-            if (numberOfAlerts > alertThreshold) {
-                console.log(
-                    "Search the generated report for \"/" +
-                    zapTargetAppRoute +
-                    "\" to see the " +
-                    (numberOfAlerts - alertThreshold) +
-                    " vulnerabilities that exceed the user defined threshold of: " +
-                    alertThreshold
-                );
+    // ZAP can only attack pages that it knows, so a browser visits them through ZAP first
+    before(async () => {
+        browser = await new Builder()
+            .forBrowser(Browser.CHROME)
+            // Chrome sends requests to localhost past a proxy unless "<-loopback>" is on the bypass list
+            .setProxy(proxy.manual({ http: ZAP, bypass: ["<-loopback>"] }))
+            .build();
+        const fill = async (values) => {
+            for (const [name, value] of Object.entries(values)) {
+                const input = await browser.wait(until.elementLocated(By.name(name)), 10000);
+                await input.clear();
+                await input.sendKeys(value);
             }
-            numberOfAlerts.should.be.lessThanOrEqual(alertThreshold);
-            done();
         };
 
-        async.series([
+        await browser.get(APP);
+        await fill(USER);
+        await browser.findElement(By.css("button[type=submit]")).click();
+        await browser.wait(until.urlContains("dashboard"), 10000);
 
-            function spider(spiderDone) {
-                zaproxy.spider.scan(zapTargetApp, maxChildren, zapApiKey, function(err, resp) {
-                    spiderDone(state.error, state);
-                });
-            },
-            function includeInZapContext(includeInZapContextDone) {
-                // Inform Zap how to authenticate itself.
-                zaproxy.context.includeInContext("Default Context", "\\Q" + zapTargetApp + "\E.*", zapApiKey,
-                    function(err, resp) {
-                        includeInZapContextDone(state.error);
-                    }
-                );
-            },
-            function setAuthenticationMethod(setAuthenticationMethodDone) {
-                zaproxy.authentication.setAuthenticationMethod(
-                    contextId,
-                    "formBasedAuthentication",
-                    // Only the 'userName' onwards must be URL encoded. URL encoding entire line doesn't work.
-                    "loginUrl=" +
-                    zapTargetApp +
-                    "login&loginRequestData=" +
-                    "userName%3D%7B%25username%25%7D%26password%3D%7B%25password%25%7D%26_csrf%3D",
-                    zapApiKey,
-                    function(err, resp) {
-                        setAuthenticationMethodDone(state.error);
-
-                    }
-                );
-            },
-            function setLoggedInIndicator(setLoggedInIndicatorDone) {
-                // contextId, loggedInIndicatorRegex
-                zaproxy.authentication.setLoggedInIndicator(
-                    contextId,
-                    "\Q<p>Moved Temporarily. Redirecting to <a href='/dashboard'>/dashboard</a></p>\E",
-                    zapApiKey,
-                    function(err, resp) {
-                        setLoggedInIndicatorDone(state.error);
-                    }
-                );
-            },
-            function setForcedUserModeEnabled(setForcedUserModeEnabledDone) {
-                var enabled = true;
-                zaproxy.forcedUser.setForcedUserModeEnabled(enabled, zapApiKey, function(err, resp) {
-                    setForcedUserModeEnabledDone(state.error);
-                });
-            },
-            function newUser(newUserDone) {
-                zaproxy.users.newUser(contextId, sutUserName, zapApiKey, function(err, resp) {
-                    userId = resp.userId;
-                    newUserDone(state.error);
-                });
-            },
-            function setForcedUser(setForcedUserDone) {
-                zaproxy.forcedUser.setForcedUser(contextId, userId, zapApiKey, function(err, resp) {
-                    setForcedUserDone(state.error);
-                });
-            },
-            function setAuthenticationCredentials(setAuthenticationCredentialsDone) {
-                zaproxy.users.setAuthenticationCredentials(
-                    contextId,
-                    userId,
-                    "username=" + sutUserName + "&" + "password=" + sutUserPassword,
-                    zapApiKey,
-                    function(err, resp) {
-                        setAuthenticationCredentialsDone(state.error);
-                    }
-                );
-            },
-            function setUserEnabled(setUserEnabledDone) { // User should already be enabled?
-                var enabled = true;
-                zaproxy.users.setUserEnabled(contextId, userId, enabled, zapApiKey, function(err, resp) {
-                    setUserEnabledDone(state.error);
-                });
-            },
-            function spiderAsUserForRoot(spiderAsUserForDone) {
-                zaproxy.spider.scanAsUser(zapTargetApp, contextId, userId, maxChildren, zapApiKey, function(err, resp) {
-                    spiderAsUserForDone(state.error);
-                });
-            },
-            function activeScan(activeScanDone) {
-                zaproxy.ascan.scan(
-                    zapTargetAppAndRoute,
-                    true,
-                    false,
-                    "",
-                    "POST",
-                    "firstName=JohnseleniumJohn&lastName=DoeseleniumDoe&ssn=seleniumSSN&dob=12/23/5678&" +
-                    "bankAcc=seleniumBankAcc&bankRouting=0198212#&address=seleniumAddress&_csrf=&submit=",
-                    zapApiKey,
-                    function(err, resp) {
-                        var statusValue;
-                        var zapError;
-
-                        scanId = resp.scan;
-
-                        function status() {
-                            zaproxy.ascan.status(scanId, function(err, resp) {
-                                if (resp) statusValue = resp.status;
-                                if (err) zapError = (err.code === "ECONNREFUSED") ? err : "";
-                                zaproxy.core.numberOfAlerts(zapTargetAppAndRoute, function(err, resp) {
-                                    if (resp) numberOfAlerts = resp.numberOfAlerts;
-                                    //else console.log(err);
-                                    console.log(
-                                        "Scan " +
-                                        scanId +
-                                        " is " +
-                                        statusValue +
-                                        "% complete with " +
-                                        numberOfAlerts +
-                                        " alerts."
-                                    );
-                                });
-                            });
-                        }
-                        zapInProgressIntervalId = setInterval(function() {
-                            status();
-                            if (zapError && statusValue !== String(100)) {
-                                console.log("Canceling test. Zap API is unreachible.");
-                                clearInterval(zapInProgressIntervalId);
-                                activeScanDone(zapError);
-                            } else if (statusValue === String(100)) {
-                                console.log(
-                                    "We are finishing scan " +
-                                    scanId +
-                                    ". Please see the report for further details."
-                                );
-                                clearInterval(zapInProgressIntervalId);
-                                status();
-                                console.log("About to write report.");
-                                zaproxy.core.htmlreport(zapApiKey, function(err, resp) {
-                                    var date = new Date();
-                                    var reportPath = __dirname +
-                                        "/report_" +
-                                        date.getFullYear() +
-                                        "-" +
-                                        (date.getMonth() + 1) +
-                                        "-" +
-                                        date.getDate() +
-                                        "-" +
-                                        date.getHours() +
-                                        "-" +
-                                        date.getMinutes() +
-                                        ".html";
-                                    console.log("Writing report to " + reportPath);
-                                    fs.writeFile(reportPath, resp, function(err) {
-                                        if (err) console.log(err);
-                                        activeScanDone(state.error, state);
-                                    });
-                                });
-
-                            }
-                        }, config.zapApiFeedbackSpeed);
-
-                    });
-            }
-        ], onCompletion);
-
+        await browser.get(PROFILE);
+        await fill({
+            firstName: "seleniumJohn",
+            lastName: "seleniumDoe",
+            ssn: "seleniumSSN",
+            bankAcc: "seleniumBankAcc",
+            bankRouting: "0198212#",
+            address: "seleniumAddress"
+        });
+        await browser.findElement(By.name("submit")).click();
+        await browser.wait(until.elementLocated(By.css(".alert-success")), 10000);
     });
 
+    after(async () => {
+        if (browser) await browser.quit();
+        await zap("core/action/newSession", { name: "new NodeGoat session", overwrite: true });
+    });
+
+    it("does not exceed the decided threshold of vulnerabilities known to ZAP", async () => {
+        const contextName = `NodeGoat ${Date.now()}`;
+        const { contextId } = await zap("context/action/newContext", { contextName });
+
+        await finished("spider", (await zap("spider/action/scan", { url: APP, maxChildren: 1 })).scan);
+
+        // Tell ZAP how to sign in
+        await zap("context/action/includeInContext", { contextName, regex: `\\Q${APP}\\E.*` });
+        await zap("authentication/action/setAuthenticationMethod", {
+            contextId,
+            authMethodName: "formBasedAuthentication",
+            authMethodConfigParams: String(new URLSearchParams({
+                loginUrl: `${APP}login`,
+                loginRequestData: "userName={%username%}&password={%password%}&_csrf="
+            }))
+        });
+        await zap("authentication/action/setLoggedInIndicator", {
+            contextId,
+            // The answer to the sign-in, or any page of a signed-in user
+            loggedInIndicatorRegex: "Redirecting to /dashboard|href=\"/logout\""
+        });
+        const { userId } = await zap("users/action/newUser", { contextId, name: USER.userName });
+        await zap("users/action/setAuthenticationCredentials", {
+            contextId,
+            userId,
+            authCredentialsConfigParams: String(new URLSearchParams({
+                username: USER.userName,
+                password: USER.password
+            }))
+        });
+        await zap("users/action/setUserEnabled", { contextId, userId, enabled: true });
+        await zap("forcedUser/action/setForcedUser", { contextId, userId });
+        await zap("forcedUser/action/setForcedUserModeEnabled", { boolean: true });
+        const { scanAsUser } = await zap("spider/action/scanAsUser", { contextId, userId, url: APP, maxChildren: 1 });
+        await finished("spider", scanAsUser);
+
+        const { scan } = await zap("ascan/action/scan", {
+            url: PROFILE,
+            recurse: true,
+            inScopeOnly: false,
+            method: "POST",
+            // ZAP finds the page only when the names are the same as those that the browser sent
+            postData: "firstName=JohnseleniumJohn&lastName=DoeseleniumDoe&ssn=seleniumSSN&dob=12/23/5678&" +
+                "bankAcc=seleniumBankAcc&bankRouting=0198212#&address=seleniumAddress&website=&_csrf=&submit="
+        });
+        await finished("ascan", scan, async (status) => {
+            console.log(`Scan ${scan} is ${status}% complete with ${await numberOfAlerts()} alerts.`);
+        });
+
+        const time = new Date().toISOString().slice(0, 16).replace("T", "-").replace(":", "-");
+        const report = path.join(__dirname, `report_${time}.html`);
+        fs.writeFileSync(report, await zap("core/other/htmlreport", {}, "OTHER"));
+
+        const alerts = await numberOfAlerts();
+        assert.ok(alerts <= ALERT_THRESHOLD, `${alerts} alerts, ${ALERT_THRESHOLD} are allowed. See ${report}`);
+    });
 });
