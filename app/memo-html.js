@@ -3,8 +3,11 @@
 const { Marked, Tokenizer } = require("marked");
 const sanitizeHtml = require("sanitize-html");
 
+// The time that marked needs grows faster than the length of some texts. A longer memo shows as text.
+const MAX_LENGTH = 10000;
+
 // marked fills every row of a table up to the width of its first row. A small memo with one wide row and many
-// short ones would use up all memory, so tables stay text when a memo has more cells than this.
+// short ones would use up all memory. A memo with more cells than this shows as text.
 const MAX_TABLE_CELLS = 10000;
 let cellsLeft;
 
@@ -15,11 +18,12 @@ const marked = new Marked({
         html: () => undefined,
         tag: () => undefined,
         table(text) {
-            const [firstRow] = text.split("\n", 1);
-            if (firstRow.split("|").length * text.split("\n").length > cellsLeft) return undefined;
-            const table = Tokenizer.prototype.table.call(this, text);
-            if (table) cellsLeft -= table.header.length * table.rows.length;
-            return table;
+            // "text" is the whole rest of the memo, and marked asks at almost every paragraph: count this table only
+            const [, firstRow, , rows = ""] = this.rules.block.table.exec(text) || [];
+            if (!firstRow) return undefined;
+            cellsLeft -= firstRow.split("|").length * rows.split("\n").length;
+            if (cellsLeft < 0) throw new RangeError("Too many table cells");
+            return Tokenizer.prototype.table.call(this, text);
         }
     },
     renderer: {
@@ -44,15 +48,19 @@ const ALLOWED = {
     allowedSchemes: ["http", "https", "mailto", "ftp", "tel"]
 };
 
+const asText = (memo) => memo.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+
 /* Turns the Markdown text of a memo into HTML that is safe to show */
 const memoHtml = (memo) => {
+    if (memo.length > MAX_LENGTH) return asText(memo);
     cellsLeft = MAX_TABLE_CELLS;
     try {
         return sanitizeHtml(marked.parse(memo), ALLOWED);
     } catch (err) {
-        // Thousands of nested quotes or lists exceed the stack. One such memo must not break the page for all users.
+        // Too many table cells, or thousands of nested quotes or lists, which exceed the stack.
+        // One such memo must not break the page for all users.
         if (!(err instanceof RangeError)) throw err;
-        return memo.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+        return asText(memo);
     }
 };
 
