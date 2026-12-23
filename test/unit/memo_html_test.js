@@ -53,23 +53,33 @@ describe("Memo formatting", () => {
     });
 
     it("shows a memo that is nested too deeply as text", () => {
-        assert.strictEqual(memoHtml(`${">".repeat(90000)}<b a="1" c='2'>&amp;`).replace(/^(&#62;)+/, ""),
+        assert.strictEqual(memoHtml(`${">".repeat(9000)}<b a="1" c='2'>&amp;`).replace(/^(&#62;)+/, ""),
             "&#60;b a=&#34;1&#34; c=&#39;2&#39;&#62;&#38;amp;");
     });
 
-    it("shows a table with too many cells as text", () => {
+    it("shows a memo of more than 10,000 characters as text", () => {
+        assert.match(memoHtml("**a** ".repeat(1666)), /^<p><strong>a<\/strong> /);
+        assert.match(memoHtml("**a** ".repeat(1667)), /^\*\*a\*\* /);
+    });
+
+    it("shows a memo with too many table cells as text", () => {
         const table = (columns, rows) => `${"a|".repeat(columns)}\n${"-|".repeat(columns)}\n${"x\n".repeat(rows)}`;
+        const wide = table(1200, 2400);
         assert.match(memoHtml(table(20, 100)), /<table>/);
-        const html = memoHtml(table(2000, 10000));
-        assert.doesNotMatch(html, /<table>/);
-        assert.ok(html.length < 100000);
-        // Also below other text, in a quote and in a list
-        [`text\n\n${table(2000, 10000)}`, `> ${table(2000, 10000).replace(/\n/g, "\n> ")}`,
-            `- ${table(2000, 10000).replace(/\n/g, "\n  ")}`
-        ].forEach((memo) => assert.ok(memoHtml(memo).length < 200000));
-        // Many tables, each of them below the limit
-        const item = `- ${table(57, 170).replace(/\n/g, "\n  ")}\n\n`;
-        assert.ok(memoHtml(item.repeat(100)).length < 400000);
+        [
+            wide,
+            // Also below other text, in a quote and in a list
+            `text\n\n${wide}`,
+            `> ${table(1200, 1200).replace(/\n/g, "\n> ")}`,
+            `- ${table(1200, 1200).replace(/\n/g, "\n  ")}`,
+            // Many tables, each of them below the limit
+            `- ${table(30, 60).replace(/\n/g, "\n  ")}\n\n`.repeat(20)
+        ].forEach((memo) => {
+            assert.ok(memo.length <= 10000, `${memo.length} characters`);
+            assert.doesNotMatch(memoHtml(memo), /<table>/);
+        });
+        // Text after a table does not count
+        assert.match(memoHtml(`${table(4, 1)}\n${"text\n".repeat(1900)}`), /<table>/);
         // The limit is for one memo, not for all of them
         assert.match(memoHtml(table(20, 100)), /<table>/);
     });
@@ -79,9 +89,15 @@ describe("Memo formatting", () => {
         assert.match(memoHtml("```a&#32;navbar-fixed-top\n1\n```"), /<code class="language-a">/);
     });
 
-    it("formats a long memo of open brackets in a short time", () => {
-        const start = Date.now();
-        memoHtml("![".repeat(20000));
-        assert.ok(Date.now() - start < 1500);
+    [
+        "a\n\n", "a|b\n\n", "a\n# b\n", "a|b\n-|-\n1|2\n\n", "-|-\n", "a|b|c\n-|-\n", "![", "a|-**", "[*a"
+    ].forEach((part) => {
+        [10000, 100000].forEach((length) => {
+            it(`formats ${length} characters of ${JSON.stringify(part)} in a short time`, () => {
+                const start = Date.now();
+                memoHtml(part.repeat(length / part.length));
+                assert.ok(Date.now() - start < 4000, `${Date.now() - start} ms`);
+            });
+        });
     });
 });
