@@ -24,6 +24,7 @@
     "dev": "cross-env PORT=5000 node --watch server.js",
     "test:e2e": "cross-env NODE_ENV=test cypress open",
     "test:ci": "cross-env NODE_ENV=test cypress run",
+    "pretest": "node -e \"if (!require('fs').globSync('test/unit/*.js').length) throw new Error('No tests in test/unit')\"",
     "test": "node --test --test-concurrency=1 --test-timeout=60000 \"test/unit/*.js\"",
     "test:security": "cross-env NODE_ENV=test node --test test/security/profile-test.js",
     "db:seed": "cross-env NODE_ENV=test node artifacts/db-reset.js",

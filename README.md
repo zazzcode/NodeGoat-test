@@ -67,7 +67,7 @@ The database comes pre-populated with these user accounts created as part of the
    ```
    npm run db:seed
    ```
-   By default this will use the "development" configuration, but the desired config can be passed as an argument if required.
+   It fills the database that `MONGODB_URI` names, by default `nodegoat` on `localhost:27017`, and **removes the data that is in it**.
 
 7) Start the server. You can run the server using node or the watch mode of node:
    * Start the server with node. This starts the NodeGoat application at [http://localhost:4000/](http://localhost:4000/):

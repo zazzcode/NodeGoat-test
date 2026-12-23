@@ -27,10 +27,11 @@ function ContributionsHandler(db) {
 
     this.handleContributionsUpdate = (req, res, next) => {
 
-        /*jslint evil: true */
+        /* eslint-disable no-eval */
         const preTax = eval(req.body.preTax);
         const afterTax = eval(req.body.afterTax);
         const roth = eval(req.body.roth);
+        /* eslint-enable no-eval */
 
         const {
             userId
