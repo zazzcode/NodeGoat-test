@@ -6,7 +6,7 @@
 // before running it (default: development). ie:
 // NODE_ENV=production node artifacts/db-reset.js
 
-const { MongoClient } = require("mongodb");
+const { connectToDatabase } = require("../app/data/connect-to-database");
 const { db } = require("../config/config");
 
 const USERS_TO_INSERT = [
@@ -48,8 +48,7 @@ const logResponse = (comm, res) => {
 };
 
 const reset = async () => {
-    const client = await MongoClient.connect(db);
-    const database = client.db();
+    const { client, database } = await connectToDatabase(db);
     console.log("Connected to the database");
 
     const collectionNames = [

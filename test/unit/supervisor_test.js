@@ -54,6 +54,11 @@ describe("The supervisor", () => {
         assert.strictEqual(script.pids().length, 1);
     });
 
+    it("ends with an error when no script is given", async () => {
+        supervisor = spawn(process.execPath, [path.join(ROOT, "supervisor.js")]);
+        assert.strictEqual(await new Promise((resolve) => supervisor.once("close", resolve)), 2);
+    });
+
     it("hands the arguments to the script as they are", async () => {
         const script = run("console.log(JSON.stringify(process.argv.slice(2)));", "a b", "$(id)", "; exit 9");
         assert.strictEqual(await script.end, 0);
