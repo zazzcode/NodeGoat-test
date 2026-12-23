@@ -79,6 +79,12 @@ The database comes pre-populated with these user accounts created as part of the
      npm run dev
      ```
 
+#### Run the tests
+
+`npm test` starts the application on a free port and sends it requests. It needs a running MongoDB and uses a database of its own, `nodegoat_test` on `localhost:27017`. Set `TEST_MONGODB_URI` to use another one. **The tests wipe that database**, so never point them at data that you want to keep.
+
+`npm run test:ci` runs the browser tests against an application that is already running.
+
 #### Customizing the Default Application Configuration
 
 By default the application will be hosted on port 4000 and will connect to a MongoDB instance at localhost:27017. To change this set the environment variables `PORT` and `MONGODB_URI`.
