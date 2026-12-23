@@ -1,10 +1,10 @@
-FROM node:12-alpine
+FROM node:26-alpine
 ENV WORKDIR /usr/src/app/
 WORKDIR $WORKDIR
 COPY package*.json $WORKDIR
-RUN npm install --production --no-cache
+RUN npm ci --omit=dev
 
-FROM node:12-alpine
+FROM node:26-alpine
 ENV USER node
 ENV WORKDIR /home/$USER/app
 WORKDIR $WORKDIR
