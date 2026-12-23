@@ -27,10 +27,6 @@
                 <p>
                     If an applications uses the actual name or key of an object when generating web pages, and doesn't verify if the user is authorized for the target object, this can result in an insecure direct object reference flaw. An attacker can exploit such flaws by manipulating parameter values. Unless object references are unpredictable, it is easy for an attacker to access all available data of that type.
                 </p>
-                <p>
-                    For example, the insure demo application uses userid as part of the url to access the allocations (/allocations/{id}). An attacker can manipulate id value and access other user's allocation information.
-                    <iframe width="560" height="315" src="//www.youtube.com/embed/KFTRMw5F_eg?rel=0" frameborder="0" allowfullscreen></iframe>
-                </p>
             </div>
         </div>
 
@@ -49,30 +45,6 @@
                     <li> <b>Testing and code analysis:</b> Testers can easily manipulate parameter values to detect such flaws. In addition, code analysis can quickly show whether authorization is properly verified.
                     </li>
                 </ol>
-            </div>
-        </div>
-        <div class="panel panel-info">
-            <div class="panel-heading">
-                <h3 class="panel-title">Source Code Example</h3>
-            </div>
-            <div class="panel-body">
-                <p>
-                    In
-                    <code>routes/allocations.js</code>, the insecure application takes user id from url to fetch the allocations.
-                    <pre>
-    var userId = req.params.userId;
-    allocationsDAO.getByUserId(userId, function(error, allocations) {
-
-        if (error) return next(error);
-
-        return res.render("allocations", allocations);
-    });
-                </pre>
-                </p>
-                <p>
-                    A safer alternative is to always retrieve allocations for logged in user (using
-                    <code>req.session.userId</code>)instead of taking it from url.
-                </p>
             </div>
         </div>
 
