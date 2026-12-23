@@ -193,6 +193,22 @@ describe("Pages", function() {
             assert.ok(html.includes("&lt;b onclick="));
         });
 
+        it("refuses a memo with a name that MongoDB reserves and stays usable", async () => {
+            const client = await app.signedIn("user1");
+            assert.strictEqual((await client.postJson("/memos", { memo: { $a: 1 } })).status, 500);
+            const { status, body } = await client.get("/memos");
+            assert.strictEqual(status, 200);
+            assert.deepStrictEqual(memos(body), []);
+        });
+
+        it("shows a small memo with a very wide table and stays usable", async () => {
+            const client = await app.signedIn("user1");
+            const memo = `${"a|".repeat(2000)}\n${"-|".repeat(2000)}\n${"x\n".repeat(10000)}`;
+            const response = await client.post("/memos", { memo });
+            assert.strictEqual(response.status, 200);
+            assert.ok(response.body.length < 1000000);
+        });
+
         it("drops a link that runs a script", async () => {
             const [html] = await add("[click](javascript:run())");
             assert.ok(!html.includes("href"));

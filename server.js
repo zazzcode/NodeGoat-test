@@ -6,7 +6,7 @@ const bodyParser = require("body-parser");
 const session = require("express-session");
 const consolidate = require("consolidate"); // Templating library adapter for Express
 const swig = require("swig");
-const MongoClient = require("mongodb").MongoClient; // Driver for connecting to MongoDB
+const { connectToDatabase } = require("./app/data/connect-to-database");
 const http = require("http");
 const app = express(); // Web framework to handle routing requests
 const routes = require("./app/routes");
@@ -67,7 +67,7 @@ const startApplication = (db) => {
 
 };
 
-MongoClient.connect(db).then((client) => client.db(), (err) => {
+connectToDatabase(db).then(({ database }) => database, (err) => {
     console.log("Error: DB: connect");
     console.log(err);
     process.exit(1);
