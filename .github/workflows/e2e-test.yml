@@ -37,8 +37,9 @@ jobs:
 
       - name: Start MongoDB
         run: |
-          docker run -d -p 27017:27017 mongo:4.0
-          timeout 60s bash -c 'until nc -z -w 2 localhost 27017 && echo MongoDB ready; do sleep 2; done'
+          docker run -d --name mongo -p 27017:27017 mongo:4.0
+          # Docker opens the port before MongoDB answers, so ask MongoDB itself
+          timeout 60s bash -c 'until docker exec mongo mongo --quiet --eval "db.version()" localhost:27017/test; do sleep 1; done'
 
       - name: Run E2E test suite
         id: test-suite
