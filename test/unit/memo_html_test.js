@@ -53,7 +53,30 @@ describe("Memo formatting", () => {
     });
 
     it("shows a memo that is nested too deeply as text", () => {
-        assert.strictEqual(memoHtml(">".repeat(90000) + "<b>").replace(/&gt;/g, ""), "&lt;b");
+        assert.strictEqual(memoHtml(`${">".repeat(90000)}<b a="1" c='2'>&amp;`).replace(/^(&#62;)+/, ""),
+            "&#60;b a=&#34;1&#34; c=&#39;2&#39;&#62;&#38;amp;");
+    });
+
+    it("shows a table with too many cells as text", () => {
+        const table = (columns, rows) => `${"a|".repeat(columns)}\n${"-|".repeat(columns)}\n${"x\n".repeat(rows)}`;
+        assert.match(memoHtml(table(20, 100)), /<table>/);
+        const html = memoHtml(table(2000, 10000));
+        assert.doesNotMatch(html, /<table>/);
+        assert.ok(html.length < 100000);
+        // Also below other text, in a quote and in a list
+        [`text\n\n${table(2000, 10000)}`, `> ${table(2000, 10000).replace(/\n/g, "\n> ")}`,
+            `- ${table(2000, 10000).replace(/\n/g, "\n  ")}`
+        ].forEach((memo) => assert.ok(memoHtml(memo).length < 200000));
+        // Many tables, each of them below the limit
+        const item = `- ${table(57, 170).replace(/\n/g, "\n  ")}\n\n`;
+        assert.ok(memoHtml(item.repeat(100)).length < 400000);
+        // The limit is for one memo, not for all of them
+        assert.match(memoHtml(table(20, 100)), /<table>/);
+    });
+
+    it("lets a code block have the class of its language only", () => {
+        assert.match(memoHtml("```js\n1\n```"), /<code class="language-js">/);
+        assert.match(memoHtml("```a&#32;navbar-fixed-top\n1\n```"), /<code class="language-a">/);
     });
 
     it("formats a long memo of open brackets in a short time", () => {
