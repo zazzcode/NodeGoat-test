@@ -1,4 +1,5 @@
 const UserDAO = require("./user-dao").UserDAO;
+const { toCallback } = require("./to-callback");
 
 /* The ContributionsDAO must be constructed with a connected database object */
 function ContributionsDAO(db) {
@@ -25,12 +26,12 @@ function ContributionsDAO(db) {
             roth: roth
         };
 
-        contributionsDB.update({
+        toCallback(contributionsDB.replaceOne({
             userId
             },
             contributions, {
                 upsert: true
-            },
+            }),
             err => {
                 if (!err) {
                     console.log("Updated contributions");
@@ -54,9 +55,9 @@ function ContributionsDAO(db) {
     };
 
     this.getByUserId = (userId, callback) => {
-        contributionsDB.findOne({
+        toCallback(contributionsDB.findOne({
                 userId: userId
-            },
+            }),
             (err, contributions) => {
                 if (err) return callback(err, null);
 

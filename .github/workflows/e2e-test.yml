@@ -37,7 +37,7 @@ jobs:
 
       - name: Start MongoDB
         run: |
-          docker run -d --name mongo -p 27017:27017 mongo:4.0
+          docker run -d --name mongo -p 27017:27017 mongo:4.4
           # Docker opens the port before MongoDB answers, so ask MongoDB itself
           timeout 60s bash -c 'until docker exec mongo mongo --quiet --eval "db.version()" localhost:27017/test; do sleep 1; done'
 
