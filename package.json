@@ -49,8 +49,11 @@
   "license": "Apache 2.0",
   "overrides": {
     "js-beautify": {
-      "glob": "^14.0.7",
+      "glob": "^15.0.5",
       "minimatch": "^11.0.21"
+    },
+    "tough-cookie": {
+      "tldts": "^7.4.24"
     }
   }
 }
