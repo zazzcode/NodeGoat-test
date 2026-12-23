@@ -4,6 +4,9 @@
   "version": "1.3.0",
   "description": "Node.js web application for employee retirement savings management",
   "main": "server.js",
+  "engines": {
+    "node": "26.x"
+  },
   "dependencies": {
     "body-parser": "^1.15.1",
     "consolidate": "^0.14.1",
@@ -33,7 +36,7 @@
   "devDependencies": {
     "async": "^2.0.0-rc.4",
     "cross-env": "^7.0.2",
-    "cypress": "^3.3.1",
+    "cypress": "^16.6.0",
     "grunt": "^1.0.3",
     "grunt-cli": "^1.2.0",
     "grunt-concurrent": "^2.3.0",
