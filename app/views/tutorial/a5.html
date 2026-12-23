@@ -77,56 +77,6 @@
                 </ul>
             </div>
         </div>
-        <div class="panel panel-info">
-            <div class="panel-heading">
-                <h3 class="panel-title">Source Code Example</h3>
-            </div>
-            <div class="panel-body">
-                <div>
-                    <iframe width="560" height="315" src="//www.youtube.com/embed/lCpnVrD2Neg?rel=0" frameborder="0" allowfullscreen></iframe>
-                </div>
-                <p>The default HTTP header x-powered-by can reveal implementation details to an attacker. It can be taken out by including this code in
-                    <code>server.js</code>
-                    <pre>   
-        app.disable("x-powered-by"); 
-    </pre>
-                </p>
-                <p>The default session cookie name for express sessions can be changed by setting key attribute while creating express session.
-                    <pre>
-        app.use(express.session({
-            secret: config.cookieSecret,
-            key: "sessionId",
-            cookie: {
-                httpOnly: true,
-                secure: true
-            }
-        }));
-    </pre>
-                </p>
-                <p>The security related HTTP Headers can be added using helmet middleware as below
-                    <pre>
-        // Prevent opening page in frame or iframe to protect from clickjacking
-        app.disable("x-powered-by");
-
-        // Prevent opening page in frame or iframe to protect from clickjacking
-        app.use(helmet.xframe());
-
-        // Prevents browser from caching and storing page
-        app.use(helmet.noCache());
-
-        // Allow loading resources only from white-listed domains
-        app.use(helmet.csp());
-
-        // Allow communication only on HTTPS
-        app.use(helmet.hsts());
-
-        // Forces browser to only use the Content-Type set in the response header instead of sniffing or guessing it
-        app.use(nosniff());
-
-</pre>
-                </p>
-            </div>
-        </div>
     </div>
 </div>
 {% endblock %}

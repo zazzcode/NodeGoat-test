@@ -1,6 +1,6 @@
 # NodeGoat
 
-Being lightweight, fast, and scalable, Node.js is becoming a widely adopted platform for developing web applications. This project provides an environment to learn how OWASP Top 10 security risks apply to web applications developed using Node.js and how to effectively address them.
+Being lightweight, fast, and scalable, Node.js is becoming a widely adopted platform for developing web applications.
 
 ## Getting Started
 
@@ -14,7 +14,7 @@ Once the application is running, you can access the tutorial page at [http://loc
 
 ### Do it!
 
-[A Vulnerable Node.js App for Ninjas](http://nodegoat.herokuapp.com/) to exploit, toast, and fix. You may like to [set up your own copy](#how-to-set-up-your-copy-of-nodegoat) of the app to fix and test vulnerabilities. Hint: Look for comments in the source code.
+You may like to [set up your own copy](#how-to-set-up-your-copy-of-nodegoat) of the app.
 
 ##### Default user accounts
 
@@ -116,7 +116,7 @@ The repo includes the Dockerfile and docker-compose.yml necessary to set up the 
 This option uses a free ($0/month) Heroku node server.
 
 Though not essential, it is recommended that you fork this repository and deploy the forked repo.
-This will allow you to fix vulnerabilities in your own forked version, then deploy and test it on Heroku.
+This will allow you to make changes in your own forked version, then deploy and test it on Heroku.
 
 1) Set up a publicly accessible MongoDB instance:
    1) [Deploy a MongoDB Atlas free tier cluster](https://docs.atlas.mongodb.com/tutorial/deploy-free-tier-cluster/) (M0 Sandbox)
