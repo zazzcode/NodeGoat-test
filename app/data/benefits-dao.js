@@ -19,7 +19,7 @@ function BenefitsDAO(db) {
             "isAdmin": {
                 $ne: true
             }
-        }).toArray(), (err, users) => callback(null, users));
+        }).toArray(), callback);
     };
 
     this.updateBenefits = (userId, startDate, callback) => {

@@ -15,7 +15,6 @@ const tasks = {
 };
 
 module.exports = defineConfig({
-    allowCypressEnv: false,
     fixturesFolder: "test/e2e/fixtures",
     screenshotsFolder: "test/e2e/screenshots",
     videosFolder: "test/e2e/videos",

@@ -1,13 +1,18 @@
 "use strict";
 
 // Runs a script of Node.js and starts it again when it ends: node supervisor.js server.js
-// It gives up after too many restarts, or when the script ends right after its start,
+// It gives up after too many restarts in the life of the process, or when the script ends right after its start,
 // and then ends with the exit code of the script, so that the platform can react.
 const { spawn } = require("child_process");
 const { constants } = require("os");
 
 const MAX_RESTARTS = 4;
 const MIN_UPTIME = 1000; // Milliseconds
+
+if (process.argv.length < 3) {
+    console.error("Usage: node supervisor.js SCRIPT [ARGUMENTS]");
+    process.exit(2);
+}
 
 let child;
 let restarts = 0;
