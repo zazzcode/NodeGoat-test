@@ -12,7 +12,8 @@ describe("The address of the database", () => {
         ["/shop?retryWrites=true", "shop"],
         ["", "admin"],
         ["/", "admin"],
-        ["/?retryWrites=true", "admin"]
+        ["/?retryWrites=true", "admin"],
+        ["/ ", "admin"]
     ].forEach(([path, name]) => {
         it(`"${path}" opens the database "${name}"`, async () => {
             const { client, database } = await connectToDatabase(`mongodb://${HOST}${path}`);
