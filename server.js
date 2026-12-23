@@ -8,9 +8,9 @@ const consolidate = require("consolidate"); // Templating library adapter for Ex
 const swig = require("swig");
 const MongoClient = require("mongodb").MongoClient; // Driver for connecting to MongoDB
 const http = require("http");
-const marked = require("marked");
 const app = express(); // Web framework to handle routing requests
 const routes = require("./app/routes");
+const { memoHtml } = require("./app/memo-html");
 const { port, db, cookieSecret } = require("./config/config"); // Application config properties
 
 const startApplication = (db) => {
@@ -49,11 +49,8 @@ const startApplication = (db) => {
     app.use(express.static(`${__dirname}/app/assets`));
 
 
-    // Initializing marked library
-    marked.setOptions({
-        sanitize: true
-    });
-    app.locals.marked = marked;
+    // Formats the memos, see app/views/memos.html
+    app.locals.memoHtml = memoHtml;
 
     // Application routes
     routes(app, db);
