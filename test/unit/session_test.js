@@ -93,6 +93,37 @@ describe("Sign-in, sign-up and sessions", function() {
         });
     });
 
+    [
+        ["/profile", { firstName: "Mallory" }],
+        ["/contributions", { preTax: "1", afterTax: "1", roth: "1" }],
+        ["/benefits", { userId: "2", benefitStartDate: "2031-01-01" }],
+        ["/memos", { memo: "from a visitor" }]
+    ].forEach(([page, fields]) => {
+        it(`refuses a form that a visitor sends to ${page}`, async () => {
+            const response = await app.client().post(page, fields);
+            assert.deepStrictEqual([response.status, response.location], [302, "/login"]);
+
+            // Nothing was stored
+            const memos = await (await app.signedIn("user1")).get("/memos");
+            assert.ok(!memos.body.includes("from a visitor"));
+            const benefits = await (await app.signedIn("admin")).get("/benefits");
+            assert.ok(benefits.body.includes("2030-01-10") && !benefits.body.includes("2031-01-01"));
+        });
+    });
+
+    it("shows the sign-up form", async () => {
+        const response = await app.client().get("/signup");
+        assert.strictEqual(response.status, 200);
+        assert.ok(response.body.includes("name=\"verify\""));
+    });
+
+    it("sends a visitor from / to the sign-in form and a user to the dashboard", async () => {
+        assert.strictEqual((await app.client().get("/")).location, "/login");
+        const response = await (await app.signedIn("user1")).get("/");
+        assert.strictEqual(response.status, 200);
+        assert.ok(response.body.includes("John Doe"));
+    });
+
     it("refuses a session cookie with a changed signature", async () => {
         const client = await app.signedIn("user1");
         client.cookie = `${client.cookie.slice(0, -4)}AAAA`;
@@ -124,6 +155,17 @@ describe("Sign-in, sign-up and sessions", function() {
 
         const again = await app.client().post("/login", NEW_USER);
         assert.deepStrictEqual([again.status, again.location], [302, "/dashboard"]);
+    });
+
+    it("gives a new user an allocation of 100 percent", async () => {
+        const client = app.client();
+        await client.post("/signup", NEW_USER);
+        const response = await client.get("/allocations/4");
+        assert.strictEqual(response.status, 200);
+        assert.ok(response.body.includes("Asset Allocations for Ada Lovelace"));
+        const shares = response.body.match(/<strong>\d+ %<\/strong>/g).map((share) => parseInt(share.slice(8), 10));
+        assert.strictEqual(shares.length, 3);
+        assert.strictEqual(shares[0] + shares[1] + shares[2], 100);
     });
 
     it("gives every new user an account number of its own", async () => {
