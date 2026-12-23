@@ -283,6 +283,21 @@ describe("Pages", function() {
         });
     });
 
+    describe("forms without any content", () => {
+        [
+            ["/contributions", "Invalid contribution percentages"],
+            ["/profile", "Bank Routing number does not comply"],
+            ["/benefits", "Benefits Start Date"],
+            ["/memos", "Send a memo"]
+        ].forEach(([page, message]) => {
+            it(`answers ${page} with its page`, async () => {
+                const response = await (await app.signedIn("user1")).request("POST", page);
+                assert.strictEqual(response.status, 200);
+                assert.ok(response.body.includes(message));
+            });
+        });
+    });
+
     describe("research", () => {
         let quotes;
         let address;

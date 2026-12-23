@@ -27,9 +27,14 @@ MongoClient.connect(db, (err, db) => {
     // Express middleware to populate "req.body" so we can access POST variables
     app.use(bodyParser.json());
     app.use(bodyParser.urlencoded({
-        // Mandatory in Express v4
         extended: false
     }));
+
+    // The parsers leave "req.body" undefined when a request has no content that they can read
+    app.use((req, res, next) => {
+        req.body = req.body || {};
+        next();
+    });
 
     // Enable session management using express middleware
     app.use(session({
@@ -37,7 +42,7 @@ MongoClient.connect(db, (err, db) => {
         //    return genuuid() // use UUIDs for session IDs
         //},
         secret: cookieSecret,
-        // Both mandatory in Express v4
+        // Both mandatory since Express v4
         saveUninitialized: true,
         resave: true
     }));
