@@ -11,7 +11,7 @@ const path = require("path");
 const { describe, it, before, after } = require("node:test");
 const { setTimeout: sleep } = require("timers/promises");
 const { Browser, Builder, By, until } = require("selenium-webdriver");
-const proxy = require("selenium-webdriver/proxy");
+const chrome = require("selenium-webdriver/chrome");
 const config = require("../../config/config");
 
 const ZAP = `${config.zapHostName}:${config.zapPort}`;
@@ -49,8 +49,12 @@ describe("profile regression test suite", () => {
     before(async () => {
         browser = await new Builder()
             .forBrowser(Browser.CHROME)
-            // Chrome sends requests to localhost past a proxy unless "<-loopback>" is on the bypass list
-            .setProxy(proxy.manual({ http: ZAP, bypass: ["<-loopback>"] }))
+            // Only the browser gets the proxy: with setProxy() Selenium would also download the driver through ZAP.
+            // Chrome sends requests to localhost past a proxy unless "<-loopback>" is on the bypass list.
+            .setChromeOptions(new chrome.Options().addArguments(
+                `--proxy-server=http://${ZAP}`,
+                "--proxy-bypass-list=<-loopback>"
+            ))
             .build();
         const fill = async (values) => {
             for (const [name, value] of Object.entries(values)) {
