@@ -13,12 +13,7 @@ const app = express(); // Web framework to handle routing requests
 const routes = require("./app/routes");
 const { port, db, cookieSecret } = require("./config/config"); // Application config properties
 
-MongoClient.connect(db, (err, db) => {
-    if (err) {
-        console.log("Error: DB: connect");
-        console.log(err);
-        process.exit(1);
-    }
+const startApplication = (db) => {
     console.log(`Connected to the database`);
 
     // Adding/ remove HTTP Headers for security
@@ -73,4 +68,10 @@ MongoClient.connect(db, (err, db) => {
         console.log(`Express http server listening on port ${port}`);
     });
 
-});
+};
+
+MongoClient.connect(db).then((client) => client.db(), (err) => {
+    console.log("Error: DB: connect");
+    console.log(err);
+    process.exit(1);
+}).then(startApplication);

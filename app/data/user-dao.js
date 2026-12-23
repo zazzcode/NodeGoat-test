@@ -1,3 +1,5 @@
+const { toCallback } = require("./to-callback");
+
 /* The UserDAO must be constructed with a connected database object */
 function UserDAO(db) {
 
@@ -35,7 +37,7 @@ function UserDAO(db) {
             console.log(typeof(id));
 
             user._id = id;
-            usersCol.insert(user, (err, result) => !err ? callback(null, result.ops[0]) : callback(err, null));
+            toCallback(usersCol.insertOne(user), err => !err ? callback(null, user) : callback(err, null));
         });
     };
 
@@ -76,34 +78,34 @@ function UserDAO(db) {
             }
         };
 
-        usersCol.findOne({
+        toCallback(usersCol.findOne({
             userName: userName
-        }, validateUserDoc);
+        }), validateUserDoc);
     };
 
     this.getUserById = (userId, callback) => {
-        usersCol.findOne({
+        toCallback(usersCol.findOne({
             _id: parseInt(userId)
-        }, callback);
+        }), callback);
     };
 
     this.getUserByUserName = (userName, callback) => {
-        usersCol.findOne({
+        toCallback(usersCol.findOne({
             userName: userName
-        }, callback);
+        }), callback);
     };
 
     this.getNextSequence = (name, callback) => {
-        db.collection("counters").findAndModify({
+        toCallback(db.collection("counters").findOneAndUpdate({
                 _id: name
-            }, [], {
+            }, {
                 $inc: {
                     seq: 1
                 }
             }, {
-                new: true
-            },
-            (err, data) =>  err ? callback(err, null) : callback(null, data.value.seq));
+                returnDocument: "after"
+            }),
+            (err, counter) =>  err ? callback(err, null) : callback(null, counter.seq));
     };
 }
 

@@ -47,7 +47,7 @@ The database comes pre-populated with these user accounts created as part of the
 5) Set up MongoDB. You can either install MongoDB locally or create a remote instance:
 
    * Using local MongoDB:
-     1) Install [MongoDB Community Server](https://docs.mongodb.com/manual/administration/install-community/)
+     1) Install [MongoDB Community Server](https://docs.mongodb.com/manual/administration/install-community/) 4.4 or later
      2) Start [mongod](http://docs.mongodb.org/manual/reference/program/mongod/#bin.mongod)
 
    * Using remote MongoDB instance:
@@ -56,9 +56,9 @@ The database comes pre-populated with these user accounts created as part of the
      3) [Add a database user](https://docs.atlas.mongodb.com/tutorial/create-mongodb-user-for-cluster/) to the cluster
      4) Set the `MONGODB_URI` environment variable to the connection string of your cluster, which can be viewed in the cluster's
         [connect dialog](https://docs.atlas.mongodb.com/tutorial/connect-to-your-cluster/#connect-to-your-atlas-cluster). Select "Connect your application",
-        set the driver to "Node.js" and the version to "2.2.12 or later". This will give a connection string in the form:
+        set the driver to "Node.js" and the version to the newest one. This will give a connection string in the form:
         ```
-        mongodb://<username>:<password>@<cluster>/<dbname>?ssl=true&replicaSet=<rsname>&authSource=admin&retryWrites=true&w=majority
+        mongodb+srv://<username>:<password>@<cluster>/<dbname>?retryWrites=true&w=majority
         ```
         The `<username>` and `<password>` fields need filling in with the details of the database user added earlier. The `<dbname>` field sets the name of the
         database nodegoat will use in the cluster (eg "nodegoat"). The other fields will already be filled in with the correct details for your cluster.
@@ -135,10 +135,10 @@ This will allow you to make changes in your own forked version, then deploy and 
 
    In the Create New App dialog, set the `MONGODB_URI` config var to the connection string of your MongoDB Atlas cluster.
    This can be viewed in the cluster's [connect dialog](https://docs.atlas.mongodb.com/tutorial/connect-to-your-cluster/#connect-to-your-atlas-cluster).
-   Select "Connect your application", set the driver to "Node.js" and the version to "2.2.12 or later".
+   Select "Connect your application", set the driver to "Node.js" and the version to the newest one.
    This will give a connection string in the form:
    ```
-   mongodb://<username>:<password>@<cluster>/<dbname>?ssl=true&replicaSet=<rsname>&authSource=admin&retryWrites=true&w=majority
+   mongodb+srv://<username>:<password>@<cluster>/<dbname>?retryWrites=true&w=majority
    ```
    The `<username>` and `<password>` fields need filling in with the details of the database user added earlier. The `<dbname>` field sets the name of the
    database nodegoat will use in the cluster (eg "nodegoat"). The other fields will already be filled in with the correct details for your cluster.

@@ -1,4 +1,5 @@
 const UserDAO = require("./user-dao").UserDAO;
+const { toCallback } = require("./to-callback");
 
 /* The AllocationsDAO must be constructed with a connected database object */
 const AllocationsDAO = function(db){
@@ -26,11 +27,11 @@ const AllocationsDAO = function(db){
             bonds: bonds
         };
 
-        allocationsCol.update({
+        toCallback(allocationsCol.replaceOne({
             userId: parsedUserId
         }, allocations, {
             upsert: true
-        }, err => {
+        }), err => {
 
             if (!err) {
 
@@ -69,7 +70,7 @@ const AllocationsDAO = function(db){
             };
         };
 
-        allocationsCol.find(searchCriteria()).toArray((err, allocations) => {
+        toCallback(allocationsCol.find(searchCriteria()).toArray(), (err, allocations) => {
             if (err) return callback(err, null);
             if (!allocations.length) return callback("ERROR: No allocations found for the user", null);
 
