@@ -174,6 +174,7 @@ describe("Pages", function() {
             ["a list", "* one\n* two", "<ul>\n<li>one</li>\n<li>two</li>\n</ul>"],
             ["a link", "[site](https://example.test/a?b=1)", "<p><a href=\"https://example.test/a?b=1\">site</a></p>"],
             ["code", "`a < b`", "<p><code>a &lt; b</code></p>"],
+            ["template code as text", "{{ 7 | times: 6 }} {% if true %}", "<p>{{ 7 | times: 6 }} {% if true %}</p>"],
             ["an empty memo", "", ""]
         ].forEach(([name, memo, expected]) => {
             it(`formats ${name}`, async () => {
@@ -191,6 +192,17 @@ describe("Pages", function() {
             const [html] = await add("<b onclick=\"x()\">hi</b>");
             assert.ok(!html.includes("<b"));
             assert.ok(html.includes("&lt;b onclick="));
+        });
+
+        it("names no file of the server when a memo cannot be shown", async () => {
+            const client = await app.signedIn("user1");
+            const response = await client.request("POST", "/memos", {
+                headers: { "content-type": "application/json" },
+                body: "{\"memo\":5}"
+            });
+            assert.strictEqual(response.status, 500);
+            assert.ok(response.body.includes("Oops.."));
+            assert.ok(!/memos\.html|app\/views/.test(response.body));
         });
 
         it("drops a link that runs a script", async () => {
