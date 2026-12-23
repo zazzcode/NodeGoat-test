@@ -47,14 +47,11 @@ describe("The process manager of the Procfile", function() {
     });
 
     after(async () => {
-        const last = await server();
         if (manager.exitCode === null && manager.signalCode === null) {
             const stopped = new Promise((resolve) => manager.once("exit", resolve));
             manager.kill();
             await stopped;
         }
-        // The manager can leave the application running when it is stopped
-        if (last && await answers()) process.kill(last);
         await waitFor("the application to stop", async () => !(await answers()));
     });
 
