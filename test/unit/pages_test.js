@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it, before, after, beforeEach } = require("node:test");
 const http = require("http");
 const { URLSearchParams } = require("url");
 const { App, freePort, resetDatabase } = require("../support/app");
@@ -13,9 +13,7 @@ const text = (html) => html.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
 const memos = (html) => html.split("<div class=\"panel panel-info\">").slice(1)
     .map((part) => part.split("<div class=\"panel-body\">")[1].split("</div>")[0].trim());
 
-describe("Pages", function() {
-    this.timeout(20000);
-
+describe("Pages", () => {
     const app = new App();
     before(() => app.start());
     after(() => app.stop());
@@ -298,7 +296,7 @@ describe("Pages", function() {
         let quotes;
         let address;
 
-        before((done) => {
+        before((context, done) => {
             quotes = http.createServer((request, response) => {
                 if (request.url === "/quote/BROKEN") return request.socket.destroy();
                 const found = request.url === "/quote/ABC";
@@ -310,7 +308,7 @@ describe("Pages", function() {
                 done();
             });
         });
-        after((done) => quotes.close(done));
+        after((context, done) => quotes.close(done));
 
         const ask = async (url, symbol) => (await app.signedIn("user1"))
             .get(`/research?${new URLSearchParams({ url, symbol })}`);

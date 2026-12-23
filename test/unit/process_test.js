@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it, before, after } = require("node:test");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -11,9 +11,7 @@ const { Client, ROOT, environment, freePort, resetDatabase, waitFor } = require(
 // The command that the Procfile runs in production
 const [command, ...args] = fs.readFileSync(path.join(ROOT, "Procfile"), "utf8").trim().replace(/^web: /, "").split(" ");
 
-describe("The process manager of the Procfile", function() {
-    this.timeout(60000);
-
+describe("The process manager of the Procfile", () => {
     let manager;
     let port;
     let output = "";

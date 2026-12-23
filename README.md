@@ -69,12 +69,12 @@ The database comes pre-populated with these user accounts created as part of the
    ```
    By default this will use the "development" configuration, but the desired config can be passed as an argument if required.
 
-7) Start the server. You can run the server using node or nodemon:
+7) Start the server. You can run the server using node or the watch mode of node:
    * Start the server with node. This starts the NodeGoat application at [http://localhost:4000/](http://localhost:4000/):
      ```
      npm start
      ```
-   * Start the server with nodemon, which will automatically restart the application when you make any changes. This starts the NodeGoat application at [http://localhost:5000/](http://localhost:5000/):
+   * Start the server in watch mode, which will automatically restart the application when you make any changes. This starts the NodeGoat application at [http://localhost:5000/](http://localhost:5000/):
      ```
      npm run dev
      ```
