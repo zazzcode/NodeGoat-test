@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it, beforeEach, afterEach } = require("node:test");
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -16,9 +16,7 @@ const isRunning = (pid) => {
     }
 };
 
-describe("The supervisor", function() {
-    this.timeout(30000);
-
+describe("The supervisor", () => {
     let folder;
     let supervisor;
 

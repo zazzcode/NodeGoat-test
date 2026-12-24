@@ -1,14 +1,12 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it } = require("node:test");
 const { connectToDatabase } = require("../../app/data/connect-to-database");
 
 const [, HOST] = /^mongodb:\/\/([^/?]+)/.exec(process.env.TEST_MONGODB_URI || "mongodb://localhost:27017");
 
-describe("The address of the database", function() {
-    this.timeout(20000);
-
+describe("The address of the database", () => {
     [
         ["/shop", "shop"],
         ["/shop?retryWrites=true", "shop"],

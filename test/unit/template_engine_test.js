@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it, before, after } = require("node:test");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");

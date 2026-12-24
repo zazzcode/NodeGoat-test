@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it, before, after, beforeEach } = require("node:test");
 const { App, USERS, resetDatabase } = require("../support/app");
 
 const PROTECTED_PAGES = ["/dashboard", "/contributions", "/allocations/2", "/memos", "/profile", "/benefits",
@@ -17,9 +17,7 @@ const NEW_USER = {
     email: "ada@example.test"
 };
 
-describe("Sign-in, sign-up and sessions", function() {
-    this.timeout(20000);
-
+describe("Sign-in, sign-up and sessions", () => {
     const app = new App();
     before(() => app.start());
     after(() => app.stop());

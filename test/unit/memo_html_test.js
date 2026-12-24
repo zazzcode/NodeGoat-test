@@ -1,7 +1,7 @@
-/* jshint mocha: true */
 "use strict";
 
 const assert = require("assert");
+const { describe, it } = require("node:test");
 const { memoHtml } = require("../../app/memo-html");
 
 describe("Memo formatting", () => {
