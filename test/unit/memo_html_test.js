@@ -60,14 +60,16 @@ describe("Memo formatting", () => {
     it("shows a memo of more than 10,000 characters as text", () => {
         assert.match(memoHtml("**a** ".repeat(1666)), /^<p><strong>a<\/strong> /);
         assert.match(memoHtml("**a** ".repeat(1667)), /^\*\*a\*\* /);
+        assert.match(memoHtml("a\nb\r\n<br>".repeat(1112)), /^a<br \/>b<br \/>&#60;br&#62;a<br \/>/);
     });
 
     it("shows a memo with too many table cells as text", () => {
         const table = (columns, rows) => `${"a|".repeat(columns)}\n${"-|".repeat(columns)}\n${"x\n".repeat(rows)}`;
         const wide = table(1200, 2400);
-        assert.match(memoHtml(table(20, 100)), /<table>/);
+        assert.match(memoHtml(table(5, 20)), /<table>/);
         [
             wide,
+            table(90, 105),
             // Also below other text, in a quote and in a list
             `text\n\n${wide}`,
             `> ${table(1200, 1200).replace(/\n/g, "\n> ")}`,
@@ -81,7 +83,7 @@ describe("Memo formatting", () => {
         // Text after a table does not count
         assert.match(memoHtml(`${table(4, 1)}\n${"text\n".repeat(1900)}`), /<table>/);
         // The limit is for one memo, not for all of them
-        assert.match(memoHtml(table(20, 100)), /<table>/);
+        assert.match(memoHtml(table(5, 20)), /<table>/);
     });
 
     it("lets a code block have the class of its language only", () => {
