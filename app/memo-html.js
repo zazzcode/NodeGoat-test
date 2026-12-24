@@ -6,9 +6,10 @@ const sanitizeHtml = require("sanitize-html");
 // The time that marked needs grows faster than the length of some texts. A longer memo shows as text.
 const MAX_LENGTH = 10000;
 
-// marked fills every row of a table up to the width of its first row. A small memo with one wide row and many
-// short ones would use up all memory. A memo with more cells than this shows as text.
-const MAX_TABLE_CELLS = 10000;
+// marked fills every row of a table up to the width of its first row. Small memos with one wide row and many
+// short ones would use up all memory. A memo with more cells than this for each character shows as text;
+// a table that is written out has about one at most.
+const MAX_CELLS_PER_CHARACTER = 3;
 let cellsLeft;
 
 // HTML inside of a memo is text: without the tokens "html" and "tag" marked reads it as characters and escapes it.
@@ -48,12 +49,14 @@ const ALLOWED = {
     allowedSchemes: ["http", "https", "mailto", "ftp", "tel"]
 };
 
-const asText = (memo) => memo.replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`);
+const asText = (memo) => memo
+    .replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
+    .replace(/\r\n?|\n/g, "<br />");
 
 /* Turns the Markdown text of a memo into HTML that is safe to show */
 const memoHtml = (memo) => {
     if (memo.length > MAX_LENGTH) return asText(memo);
-    cellsLeft = MAX_TABLE_CELLS;
+    cellsLeft = MAX_CELLS_PER_CHARACTER * memo.length;
     try {
         return sanitizeHtml(marked.parse(memo), ALLOWED);
     } catch (err) {
