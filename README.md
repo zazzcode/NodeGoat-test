@@ -85,6 +85,8 @@ The database comes pre-populated with these user accounts created as part of the
 
 `npm run test:ci` runs the browser tests against an application that is already running.
 
+`npm run test:security` scans the profile page of an application that is already running. It needs Chrome and [ZAP](https://www.zaproxy.org/); set the address and API key of ZAP in `config/env/test.js`.
+
 #### Customizing the Default Application Configuration
 
 By default the application will be hosted on port 4000 and will connect to a MongoDB instance at localhost:27017. To change this set the environment variables `PORT` and `MONGODB_URI`.
