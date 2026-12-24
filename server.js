@@ -4,13 +4,11 @@ const express = require("express");
 const favicon = require("serve-favicon");
 const bodyParser = require("body-parser");
 const session = require("express-session");
-const consolidate = require("consolidate"); // Templating library adapter for Express
-const swig = require("swig");
 const { connectToDatabase } = require("./app/data/connect-to-database");
 const http = require("http");
 const app = express(); // Web framework to handle routing requests
 const routes = require("./app/routes");
-const { memoHtml } = require("./app/memo-html");
+const { templateEngine } = require("./app/template-engine");
 const { port, db, cookieSecret } = require("./config/config"); // Application config properties
 
 const startApplication = (db) => {
@@ -43,22 +41,13 @@ const startApplication = (db) => {
     }));
 
     // Register templating engine
-    app.engine(".html", consolidate.swig);
+    app.engine(".html", templateEngine(`${__dirname}/app/views`));
     app.set("view engine", "html");
     app.set("views", `${__dirname}/app/views`);
     app.use(express.static(`${__dirname}/app/assets`));
 
-
-    // Formats the memos, see app/views/memos.html
-    app.locals.memoHtml = memoHtml;
-
     // Application routes
     routes(app, db);
-
-    // Template system setup
-    swig.setDefaults({
-        autoescape: false
-    });
 
     // HTTP connection
     http.createServer(app).listen(port, () => {
